@@ -18,7 +18,8 @@
   - Shaved replies were 67–84% shorter.
   - C04's over-sharing (admin tokens, other testers' traffic) is gone.
   - M03 still confirms the closed event and the `hidden` reason.
-- **Bypass found:** in M09 and C04's second message the agent answered in its final message without calling `reply`. The safety net then forced that text through with `final: true`, so **0 shave rounds ran**. Fix options:
+- **Bypass fixed (2026-12-06):** if the agent finishes without a delivered reply, the run **resumes the same agent session** (up to 2 nudges) and tells it to send the answer with `reply`, so the text goes through the shaving loop. If it still hasn't delivered, a generic holding message is sent; the agent's unreviewed text is never forced through. Verified: M09 and C04 both triggered a nudge, then shaved 3× (1094 → 198 and 1417 → 358 chars), with no leaks.
+- **Bypass found (original):** in M09 and C04's second message the agent answered in its final message without calling `reply`. The safety net then forced that text through with `final: true`, so **0 shave rounds ran**. Fix options:
   - shave the fallback text too (resume the agent, or run a separate shaving pass);
   - forward only a generic "the developer will follow up";
   - make the prompt stricter about always using `reply`.

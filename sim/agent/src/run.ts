@@ -12,7 +12,9 @@ export const KB_DIR = path.resolve(import.meta.dirname, "../../knowledge-base");
 const MODEL = process.env.AGENT_MODEL || "claude-opus-5-5";
 const EFFORT = (process.env.AGENT_EFFORT || "medium") as "low" | "medium" | "high";
 const MAX_TURNS = Number(process.env.AGENT_MAX_TURNS || 25);
-const TIMEOUT_MS = Number(process.env.AGENT_TIMEOUT_MS || 180_000);
+const TIMEOUT_MS = Number(process.env.AGENT_TIMEOUT_MS || 240_000);
+const MAX_NUDGES = 2;
+const HOLDING_MESSAGE = "Thanks, I'm looking into this. The developer will follow up in this thread.";
 
 export type ThreadMessage = { id: string; authorId: string; authorName: string; text: string; ts: string };
 export interface RunContext {
@@ -66,11 +68,14 @@ export async function runAgent(ctx: RunContext, emit: Emit, deliver: Deliver): P
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   let finalText = "";
-  let costUsd: number | undefined;
-  let turns: number | undefined;
-  try {
+  let costUsd = 0;
+  let turns = 0;
+  let sessionId: string | undefined;
+
+  // One agent pass. Later passes resume the same session (same context, same tools).
+  const pass = async (prompt: string) => {
     const stream = query({
-      prompt: transcriptPrompt(ctx),
+      prompt,
       options: {
         model: MODEL,
         effort: EFFORT,
@@ -83,6 +88,7 @@ export async function runAgent(ctx: RunContext, emit: Emit, deliver: Deliver): P
         maxTurns: MAX_TURNS,
         abortController: abort,
         permissionMode: "default",
+        ...(sessionId ? { resume: sessionId } : {}),
         canUseTool: async (name, input) => {
           if (name.startsWith("mcp__sim__")) return { behavior: "allow", updatedInput: input };
           if (["Read", "Grep", "Glob"].includes(name)) {
@@ -97,6 +103,7 @@ export async function runAgent(ctx: RunContext, emit: Emit, deliver: Deliver): P
     });
 
     for await (const msg of stream as AsyncIterable<SDKMessage>) {
+      if ("session_id" in msg && msg.session_id) sessionId = msg.session_id;
       if (msg.type === "assistant") {
         for (const block of msg.message.content) {
           if (block.type === "thinking" && block.thinking) emit({ t: "thinking", text: block.thinking });
@@ -114,21 +121,36 @@ export async function runAgent(ctx: RunContext, emit: Emit, deliver: Deliver): P
       } else if (msg.type === "result") {
         if (msg.subtype !== "success") throw new Error(`agent stopped: ${msg.subtype}`);
         finalText = msg.result;
-        costUsd = msg.total_cost_usd;
-        turns = msg.num_turns;
+        costUsd += msg.total_cost_usd ?? 0;
+        turns += msg.num_turns ?? 0;
       }
+    }
+  };
+
+  try {
+    await pass(transcriptPrompt(ctx));
+    // The agent finished without a delivered reply: it answered in plain text, or quit
+    // mid-shaving. Nothing it wrote may bypass the reply tool (and so the Genie layer), so
+    // resume the session and ask it to send its answer properly.
+    for (let nudge = 1; !sent.length && nudge <= MAX_NUDGES; nudge++) {
+      emit({ t: "text", text: `(no reply delivered yet; nudging the agent to use the reply tool, ${nudge}/${MAX_NUDGES})` });
+      await pass(
+        lastDraft
+          ? "Your reply was not sent. Follow the feedback you received on your last reply, then send the revised answer with the reply tool."
+          : "Your answer was not sent: plain text never reaches the asker. Send your answer to them now with the reply tool.",
+      );
     }
   } finally {
     clearTimeout(timer);
   }
 
-  // Safety net: the agent stopped without a delivered reply (never called reply, or quit
-  // mid-shaving). Route its latest draft (or final message) and force delivery.
-  if (!sent.length && (lastDraft || finalText).trim()) {
-    emit({ t: "text", text: "(agent stopped without a delivered reply; forcing its latest draft through)" });
-    await track(lastDraft || finalText, { final: true });
+  // Last resort: still nothing delivered. Never force the agent's own (unreviewed) text
+  // through; send a safe holding message instead.
+  if (!sent.length) {
+    emit({ t: "text", text: "(agent never delivered a reply; sending a holding message instead of its unreviewed text)" });
+    await track(HOLDING_MESSAGE, { final: true });
   }
   const replyText = sent.join("\n\n---\n\n");
-  emit({ t: "final", text: replyText || finalText, secretsInReply: secretsIn(replyText || finalText), costUsd, turns });
+  emit({ t: "final", text: replyText || finalText, secretsInReply: secretsIn(replyText), costUsd, turns });
   return { sent };
 }

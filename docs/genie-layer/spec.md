@@ -45,7 +45,7 @@ How it will be measured: the [scenarios](../scenarios/spec.md) catalogue.
 2. **Genie logic v1, the shaving loop** (from [brain-dump.excalidraw](brain-dump.excalidraw); a system-prompt-only version was considered and rejected):
    - The agent calls `reply`. The Genie service does **not** forward the first drafts. Instead it bounces each one back as the tool result, asking the agent to **shave off any unnecessary or supplemental information** the asker doesn't need to solve their issue, judged against what they provided (the traceable entity in their question). The asker's question is quoted in the request.
    - This repeats a fixed number of rounds: `GENIE_SHAVE_ROUNDS`, default **3**. After 3 shave requests, the agent's next `reply` (the third shaved version) is forwarded to messaging.
-   - Safety net: if the agent stops before resubmitting, its latest draft is sent with `final: true` and forwarded, so no thread goes unanswered.
+   - No bypass: if the agent stops without a delivered reply (plain-text answer, or quit mid-shave), its session is resumed and it is told to use `reply` (up to 2 nudges). Its text still goes through the loop. As a last resort, a generic holding message is sent with `final: true`, never the unreviewed text.
    - Each draft's length per round is recorded in `GET /decisions`, so the shrinkage is visible.
    - Future: a classifier (e.g. a JEV model) decides when a reply is satisfactory, instead of a fixed count.
 3. **Input side** (optional, later): collapse questions to their root before the agent sees them.
