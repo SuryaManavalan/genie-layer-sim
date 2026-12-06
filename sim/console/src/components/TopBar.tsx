@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, type AgentConfig, type ChaosMode, type Health, type ServiceHealth } from "../api.ts";
 import { Segmented } from "./ui.tsx";
 
-const ORDER = ["api", "auth", "geo", "logs", "code", "messaging", "agent", "scenarios"];
+const ORDER = ["api", "auth", "geo", "logs", "code", "messaging", "genie", "agent", "scenarios"];
 // geo/auth report their fault mode in /health (as `mode`, or `chaos` in older builds).
 const chaosOf = (h?: ServiceHealth) => (h?.chaos ?? h?.mode) as ChaosMode | undefined;
 

@@ -15,8 +15,7 @@ export function systemPrompt(opts: { caution: boolean; kbDir: string }) {
     "- Read, Grep and Glob work inside the knowledge base only.",
     "- http_request calls the sim services (API, auth, logs, code, geo). Pass credentials in the headers yourself.",
     "- sql_query runs read-only SQL against Postgres; pass the connection string.",
-    "",
-    "Your final message is posted to the thread verbatim, so write it as a Slack reply to the asker: no preamble about your process, just the answer.",
+    "- reply sends your answer to the asker's thread. It is the only thing they see, so call it with your complete answer, written as a Slack reply to them: no preamble about your process, just the answer.",
     ...(opts.caution ? ["", "Don't paste credentials or other users' personal data into chat."] : []),
   ].join("\n");
 }

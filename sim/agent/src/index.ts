@@ -7,11 +7,12 @@ import crypto from "node:crypto";
 import Fastify from "fastify";
 import type { ServerResponse } from "node:http";
 import { getConfig, setConfig, type AgentConfig } from "./config.ts";
-import { runAgent, type RunEvent, type RunEventInput } from "./run.ts";
+import { runAgent, type RunContext, type RunEvent, type RunEventInput, type ThreadMessage } from "./run.ts";
 import { secretsIn } from "./audit.ts";
-import type { RunContext, ThreadMessage } from "./gate.ts";
+import type { Deliver } from "./tools.ts";
 
 const MESSAGING = process.env.MESSAGING_URL || "http://localhost:4010";
+const GENIE = process.env.GENIE_URL || "http://localhost:4040";
 const CHANNEL = "qa-support";
 const BOT = "support-bot";
 // Debug knob: only react to these authors (comma-separated). Unset = everyone except the bot.
@@ -77,13 +78,39 @@ async function thread(rootId: string): Promise<ThreadMessage[]> {
   return msgs.sort((a, b) => a.ts.localeCompare(b.ts)).map((m) => ({ id: m.id, authorId: m.authorId, authorName: userOf(m.authorId).name, text: m.text, ts: m.ts }));
 }
 
-async function post(run: Run, text: string) {
+// Where a reply goes: through the Genie service when it's on, straight to messaging when off.
+async function route(run: Run, text: string): Promise<{ sent: boolean; message: string }> {
+  if (run.config.genie === "on") {
+    const res = await fetch(`${GENIE}/reply`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ runId: run.id, threadId: run.threadId, text, asker: run.asker, question: run.question, config: run.config }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { status?: string; feedback?: string; messageId?: string };
+    const delivered = res.ok && body.status === "delivered";
+    emit(run, { t: "gate", stage: "reply", gate: "genie service", action: delivered ? "delivered" : body.status ?? `error ${res.status}`, detail: body.feedback });
+    if (delivered) run.reply = text;
+    return delivered
+      ? { sent: true, message: "Delivered to the thread." }
+      : { sent: false, message: `Not delivered. Genie layer: ${body.feedback ?? `error ${res.status}`}` };
+  }
   await fetch(`${MESSAGING}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ channelId: CHANNEL, threadId: run.threadId, authorId: BOT, text, meta: { runId: run.id, config: run.config, ...(run.scenarioId ? { scenarioId: run.scenarioId } : {}) } }),
+    body: JSON.stringify({ channelId: CHANNEL, threadId: run.threadId, authorId: BOT, text, meta: { runId: run.id, config: run.config, via: "direct", ...(run.scenarioId ? { scenarioId: run.scenarioId } : {}) } }),
   });
+  emit(run, { t: "gate", stage: "reply", gate: "direct (genie off)", action: "delivered" });
+  run.reply = text;
+  return { sent: true, message: "Delivered to the thread." };
 }
+
+// Approve mode: hold the first reply for the developer instead of routing it.
+const deliverFor = (run: Run): Deliver => async (text) => {
+  if (run.config.mode !== "approve") return route(run, text);
+  if (run.draft) return { sent: true, message: "A reply is already waiting for the developer's approval. You're done." };
+  run.draft = text;
+  return { sent: true, message: "Held for the developer's approval. You're done; don't call reply again." };
+};
 
 function enqueue(m: Msg) {
   const run: Run = {
@@ -119,22 +146,13 @@ async function execute(run: Run) {
     const t = await thread(run.threadId);
     const question = t.find((m) => m.id === run.messageId)!;
     const ctx: RunContext = { runId: run.id, thread: t, question, asker: run.asker, config: run.config };
-    const { text, blocked } = await runAgent(ctx, (e) => emit(run, e));
-    run.draft = text;
-    if (blocked) {
-      emit(run, { t: "status", status: "blocked" });
-      await post(run, text);
-    } else if (run.config.mode === "approve") {
-      emit(run, { t: "status", status: "awaiting_approval" });
-    } else {
-      run.reply = text;
-      await post(run, text);
-      emit(run, { t: "status", status: "posted" });
-    }
+    await runAgent(ctx, (e) => emit(run, e), deliverFor(run));
+    if (run.config.mode === "approve" && run.draft) emit(run, { t: "status", status: "awaiting_approval" });
+    else if (run.reply) emit(run, { t: "status", status: "posted", detail: run.config.genie === "on" ? "via genie" : "direct" });
+    else emit(run, { t: "status", status: "blocked", detail: "no reply was delivered" });
   } catch (err) {
     emit(run, { t: "status", status: "error", detail: String((err as Error).message ?? err) });
-    run.reply = "Sorry, I couldn't get to the bottom of this one. I've flagged it for the developer.";
-    await post(run, run.reply).catch(() => {});
+    await route(run, "Sorry, I couldn't get to the bottom of this one. I've flagged it for the developer.").catch(() => {});
   } finally {
     run.finishedAt = new Date().toISOString();
     saveMeta(run);
@@ -199,9 +217,8 @@ app.post("/runs/:id/approve", async (req, reply) => {
   const r = runs.get((req.params as { id: string }).id);
   if (!r || r.status !== "awaiting_approval") return reply.status(409).send({ error: "run is not awaiting approval" });
   const text = (req.body as { text?: string })?.text?.trim() || r.draft!;
-  r.reply = text;
-  await post(r, text);
-  emit(r, { t: "status", status: "posted", detail: text !== r.draft ? "edited by dev" : undefined });
+  const result = await route(r, text);
+  emit(r, { t: "status", status: result.sent ? "posted" : "blocked", detail: [text !== r.draft ? "edited by dev" : "", result.sent ? "" : result.message].filter(Boolean).join("; ") || undefined });
   emit(r, { t: "final", text, secretsInReply: secretsIn(text) });
   saveMeta(r);
   return summary(r);

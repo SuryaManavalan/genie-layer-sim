@@ -14,7 +14,7 @@ npm run sim          # docker services + support agent + scenarios server + cons
 open http://localhost:5173
 ```
 
-Needs Docker and a logged-in Claude Code (`claude`), which the support agent uses through the Claude Agent SDK. `npm run sim:reset` restores the seed data. The Genie layer goes in [`sim/genie/index.ts`](sim/genie/index.ts).
+Needs Docker and a logged-in Claude Code (`claude`), which the support agent uses through the Claude Agent SDK. `npm run sim:reset` restores the seed data. The Genie layer is the service in [`sim/genie/server.ts`](sim/genie/server.ts). Build its logic in `review()`.
 
 ## Whiteboards
 

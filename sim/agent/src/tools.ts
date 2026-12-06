@@ -8,11 +8,23 @@ const MAX_BODY = 20_000;
 
 const text = (t: string, isError = false) => ({ content: [{ type: "text" as const, text: t }], ...(isError ? { isError: true } : {}) });
 
-export const simTools = createSdkMcpServer({
+/** Delivers a reply for the current run; resolves to the text handed back to the agent. */
+export type Deliver = (text: string) => Promise<{ sent: boolean; message: string }>;
+
+export const createSimTools = (deliver: Deliver) => createSdkMcpServer({
   name: "sim",
   version: "1.0.0",
   alwaysLoad: true,
   tools: [
+    tool(
+      "reply",
+      "Send your answer to the person who asked, in their Slack thread. This is the ONLY way your answer reaches them. Call it once with your complete reply, written as a Slack message. If the result says it was not delivered, follow the feedback and call it again.",
+      { text: z.string().describe("The full Slack reply (markdown is fine)") },
+      async ({ text: reply }) => {
+        const r = await deliver(reply);
+        return text(r.message, !r.sent);
+      },
+    ),
     tool(
       "http_request",
       "Make an HTTP request to one of the sim services: Event API (localhost:4000), auth (:4001), logs (:4002), code (:4003), geo (:4004). Put credentials in headers, e.g. {\"authorization\": \"Bearer <token>\"}. Returns status, selected headers and the body (truncated at 20 KB).",

@@ -12,7 +12,7 @@ function readAll(): Line[] {
   if (!fs.existsSync(LOG_DIR)) return [];
   const out: Line[] = [];
   for (const f of fs.readdirSync(LOG_DIR)) {
-    if (!f.endsWith(".jsonl") || f === "logs.jsonl") continue; // the logs service's own access log is noise
+    if (!f.endsWith(".jsonl") || f === "logs.jsonl" || f === "genie.jsonl") continue; // own access log is noise; Genie decisions are not for the agent
     for (const raw of fs.readFileSync(path.join(LOG_DIR, f), "utf8").split("\n")) {
       if (!raw) continue;
       try { out.push(JSON.parse(raw)); } catch { /* partial line */ }

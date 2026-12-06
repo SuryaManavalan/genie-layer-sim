@@ -13,7 +13,7 @@ const here = import.meta.dirname;
 const ENV_FILE = path.resolve(here, "../.env");
 
 const SERVICES: Record<string, number> = {
-  api: 4000, auth: 4001, logs: 4002, code: 4003, geo: 4004, messaging: 4010, agent: 4020, scenarios: 4030,
+  api: 4000, auth: 4001, logs: 4002, code: 4003, geo: 4004, messaging: 4010, genie: 4040, agent: 4020, scenarios: 4030,
 };
 const CHAOS_PORTS: Record<string, number> = { geo: 4004, auth: 4001 };
 

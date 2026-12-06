@@ -29,6 +29,6 @@ Excalidraw boards live next to the docs (`docs/**/*.excalidraw`). The full refer
 ## Layout
 - `docs/`: overview, plan, process docs, and one folder per feature
 - `sim/`: the simulation environment (its own npm project). `services/` (docker), `agent/` (support agent), `console/`, `scenarios/`, `knowledge-base/`, `db/`, `scripts/`
-- `sim/genie/`: **the Genie layer (interview day)**
+- `sim/genie/server.ts`: **the Genie layer service** (:4040). Agent replies pass through `review()` before reaching messaging.
 - `tools/whiteboard/`: board server, editor, and CLI (tooling, not product code)
 - `tools/templates/`: spec and tasks templates used by `feature:new`

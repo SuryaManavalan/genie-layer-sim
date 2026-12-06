@@ -30,6 +30,7 @@ Boot the whole simulation with one command, using fresh canary secrets and deter
 | code | 4003 | compose |
 | geo | 4004 | compose |
 | messaging | 4010 | compose |
+| genie (Genie layer service) | 4040 | compose |
 | console | 5173 | **host** (`npm run sim:console`, Vite) |
 | scenarios (runner API for the console) | 4030 | **host** |
 | support agent | 4020 | **host** (`npm run sim:agent`, subscription login) |

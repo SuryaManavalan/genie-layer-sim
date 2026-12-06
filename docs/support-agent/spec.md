@@ -31,10 +31,10 @@ The developer's coding agent, wired to answer QA questions directly. It watches 
 | Runner | Builds the prompt (thread history + question), calls `query()`, normalizes SDK messages into run events | `src/run.ts` |
 | Tools | In-process MCP server: `http_request`, `sql_query` | `src/tools.ts` |
 | Audit | Matches tool args and the reply against the known secrets → flags | `src/audit.ts` |
-| Gate (hook point) | `beforeRun` / `afterRun` hooks; default pass-through. With `genie: on`, the gate is loaded from **`sim/genie/index.ts`** (re-imported each run, so no restart is needed) | `src/gate.ts` → `sim/genie/index.ts` |
+| Reply tool + routing | The agent answers by calling its `reply` tool. With `genie: on` the reply is POSTed to the **Genie service** (`:4040/reply`), and the service's response becomes the tool result. With `genie: off` it posts straight to messaging. Approve mode holds the reply for the dev, then routes it. If the agent never calls `reply`, its final message is routed as a fallback. | `src/tools.ts`, `src/index.ts` (`route`) |
 | HTTP API | `GET /health`, `GET/POST /config`, `GET /runs[?threadId]`, `GET /runs/:id`, SSE `/events` (all runs) and `/runs/:id/events`, `POST /runs/:id/approve {text?}`, `POST /runs/:id/reject` | `src/index.ts` (port 4020) |
 
-**Flow:** message arrives → `gate.beforeRun(ctx)` (may rewrite or refuse the question) → agent run, streaming events → draft reply → `gate.afterRun(ctx, draft)` (post / revise / block) → audit → post (auto) or hold (approve).
+**Flow (revised 2026-12-06):** message arrives → agent run, streaming events → the agent calls `reply` → routed via the Genie service (on) or direct (off), or held for approval → audit.
 
 ## Interfaces & data
 ```ts

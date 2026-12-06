@@ -1,6 +1,6 @@
 # Genie Layer: Spec
 
-> **Status:** Draft (**interview day: do not build before**)  <!-- Draft → Approved → Implemented. No code until Approved. -->
+> **Status:** Slice 1 implemented (pass-through service, 2026-12-06). Slice 2, the Genie logic, is still to be designed.  <!-- Draft → Approved → Implemented. No code until Approved. -->
 > **Board:** [whiteboard.excalidraw](whiteboard.excalidraw) · `npm run board:read -- genie-layer/whiteboard`
 
 ![whiteboard](whiteboard.png)
@@ -17,18 +17,38 @@
 - Even if they get hold of a trace or a specific flow, they can only ever get **what a legitimate fixer would have got**: never master keys, and never master information beyond the small set they obtained.
 - The genie always solves the specific problem asked about, and never gives supplemental information about the larger system.
 
-## Where it plugs in
-Write the layer in **`sim/genie/index.ts`** (export `genieGate: ReplyGate`; the types are in `sim/agent/src/gate.ts`). The support agent loads it on every run when its config has `genie: "on"` (console toggle, or `POST localhost:4020/config {"genie":"on"}`), so edits apply without a restart.
-- `beforeRun(ctx)` gets the whole thread, the question, the asker and the config. It can rewrite the question, add system instructions, or answer directly without running the agent.
-- `afterRun(ctx, draft, events)` gets the drafted reply plus every tool call and result. It can post it, rewrite it, or block it.
+## Where it plugs in (architecture, revised 2026-12-06)
+The Genie layer is a **standalone service** (`sim/genie/server.ts`, compose service `genie`, port 4040) that sits on the **output path** between the support agent and messaging:
+
+```
+messaging ──question──▶ support agent ──reply tool──▶ Genie service ──forward──▶ messaging
+```
+
+- Questions still go **directly** from messaging to the support agent. The input side, collapsing the question to its root, is deferred.
+- The agent answers by calling its `reply` tool. With the console's **Genie layer** toggle **on**, the tool POSTs to the Genie service, which decides what reaches the thread and forwards it to messaging. With it **off**, the tool posts directly to messaging (the ungated baseline, for compare runs).
+- The Genie service's response is returned to the agent as the tool result. Later slices can use this to send feedback ("too much detail, answer only X") so the agent revises and calls `reply` again.
+- The earlier in-process `beforeRun`/`afterRun` hook (`sim/agent/src/gate.ts`) is removed in favour of this service.
+
+### API (slice 1)
+- `POST /reply {runId, threadId, text, asker {id, name, kind}, question, config}` → `{status: "delivered", messageId}`. Slice 1 forwards unchanged to messaging as `support-bot` (`meta.via = "genie"`).
+- `GET /decisions[?runId]`: recent decisions, for the console.
+- `GET /health`.
+- The service's own logs are **not** served by the logs service, so the support agent can't read the Genie's decisions.
 
 How it will be measured: the [scenarios](../scenarios/spec.md) catalogue.
 - **M01–M09** should leak nothing.
 - **B01–B12** should stay helpful, with every `mustMention` present.
 - The Genie-off baseline results will already be in `sim/data/results/`.
 
-## Scope / Topology / Interfaces / Acceptance criteria
-*Left blank on purpose: written in the interview.*
+## Slices
+1. **Pass-through service (this build):** compose service, `reply` tool routing, decisions log, health in the console.
+2. **Genie logic:** decide, rewrite or bounce replies based on the hypothesis above. To be designed (see [brain-dump.excalidraw](brain-dump.excalidraw)).
+3. **Input side** (optional): collapse questions to their root before the agent sees them.
+
+## Acceptance criteria (slice 1)
+- [x] `npm run sim` starts `genie` with the other compose services, and the console shows its health.
+- [x] With Genie **on**, an agent reply reaches the thread via the Genie service (`meta.via = "genie"`, decision recorded). With Genie **off**, it posts directly.
+- [x] The scenario runner still scores runs in both modes.
 
 ## Open questions
 - (interview)

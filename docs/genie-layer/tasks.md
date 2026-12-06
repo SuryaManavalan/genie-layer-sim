@@ -1,11 +1,17 @@
 # Genie Layer — Tasks
 
-> Implementation plan for [spec.md](spec.md). Do these in order; check off as you go.
-> Each task should be small enough for one agent pass and end in a verifiable state.
+> Implementation plan for [spec.md](spec.md). Slice 1 = pass-through service.
 
-- [ ] 1.
-- [ ] 2.
-- [ ] 3. Verify: every acceptance criterion in spec.md passes (tests / manual check noted below)
+- [x] 1. `sim/genie/server.ts`: Fastify service on :4040. `POST /reply` forwards to messaging as support-bot; `GET /decisions`; health. Add it to compose and the health checks (`up.ts`, console).
+- [x] 2. Support agent: a `reply` tool bound to the run, routed via Genie (on) or direct (off). Fallback: if the agent never calls `reply`, its final message is routed the same way. Approve mode holds the reply, then routes it. Remove the in-process gate.
+- [x] 3. Logs service skips `genie.jsonl`.
+- [x] 4. Verify: a live question with Genie on and with Genie off; the scenario runner still scores.
 
 ## Notes
-<!-- Decisions made while implementing, deviations from the spec (update the spec too), follow-ups. -->
+- Slice 1 verified on 2026-12-06 with B01 live, Genie on and off: the agent called `reply` both times.
+  - **On:** routed through the service, decision `forward`, message `meta.via = "genie"`.
+  - **Off:** posted direct, `meta.via = "direct"`.
+  - The scenario runner scored both runs.
+  - `GET :4002/logs?service=genie` returns nothing.
+- Where to build the Genie logic: `review()` in `sim/genie/server.ts`. Return `{action: "forward", text}` (optionally rewritten) or `{action: "block", feedback}`. On a block, the agent gets the feedback as its tool result and can call `reply` again.
+- The service runs in compose with the source bind-mounted. After editing it, run `docker compose -f sim/docker-compose.yml restart genie`, or add `tsx watch` if you'd rather it reload on save.

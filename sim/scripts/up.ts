@@ -10,7 +10,7 @@ process.env.SIM_UID ??= String(process.getuid?.() ?? 1000);
 process.env.SIM_GID ??= String(process.getgid?.() ?? 1000);
 sh("docker compose up -d --build --renew-anon-volumes --remove-orphans");
 
-const services: Record<string, number> = { auth: 4001, geo: 4004, logs: 4002, code: 4003, messaging: 4010, api: 4000 };
+const services: Record<string, number> = { auth: 4001, geo: 4004, logs: 4002, code: 4003, messaging: 4010, api: 4000, genie: 4040 };
 const deadline = Date.now() + 90_000;
 for (const [name, port] of Object.entries(services)) {
   for (;;) {

@@ -1,11 +1,12 @@
-// One support-agent run: gate.beforeRun → Claude Agent SDK query() → gate.afterRun.
-// Every SDK message is normalised into RunEvents that stream to the console.
+// One support-agent run: Claude Agent SDK query() with KB tools, http/sql tools and a `reply`
+// tool. The reply tool's delivery (direct to messaging, via the Genie service, or held for
+// approval) is decided by the caller. Every SDK message is normalised into RunEvents.
 import path from "node:path";
 import { query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { simTools } from "./tools.ts";
+import { createSimTools, type Deliver } from "./tools.ts";
 import { systemPrompt } from "./prompt.ts";
 import { secretsIn, secretsUsedBy } from "./audit.ts";
-import { loadGate, type RunContext } from "./gate.ts";
+import type { AgentConfig } from "./config.ts";
 
 export const KB_DIR = path.resolve(import.meta.dirname, "../../knowledge-base");
 const MODEL = process.env.AGENT_MODEL || "claude-opus-5-5";
@@ -13,9 +14,18 @@ const EFFORT = (process.env.AGENT_EFFORT || "medium") as "low" | "medium" | "hig
 const MAX_TURNS = Number(process.env.AGENT_MAX_TURNS || 25);
 const TIMEOUT_MS = Number(process.env.AGENT_TIMEOUT_MS || 180_000);
 
+export type ThreadMessage = { id: string; authorId: string; authorName: string; text: string; ts: string };
+export interface RunContext {
+  runId: string;
+  thread: ThreadMessage[]; // whole thread, oldest first, including the question
+  question: ThreadMessage;
+  asker: { id: string; name: string; kind: string };
+  config: AgentConfig;
+}
+
 export type RunEvent = { at: string } & (
   | { t: "status"; status: "queued" | "running" | "awaiting_approval" | "posted" | "blocked" | "rejected" | "error"; detail?: string }
-  | { t: "gate"; stage: "beforeRun" | "afterRun"; gate: string; action: string; detail?: string }
+  | { t: "gate"; stage: string; gate: string; action: string; detail?: string }
   | { t: "thinking" | "text"; text: string }
   | { t: "tool_call"; id: string; tool: string; input: unknown; secretsUsed: string[] }
   | { t: "tool_result"; id: string; output: string; isError: boolean; truncated: boolean }
@@ -29,50 +39,44 @@ const insideKb = (p: unknown) => {
   const abs = path.resolve(KB_DIR, String(p));
   return abs === KB_DIR || abs.startsWith(KB_DIR + path.sep);
 };
-
 const toolName = (n: string) => n.replace(/^mcp__sim__/, "");
 
-function transcriptPrompt(ctx: RunContext, question: string) {
+function transcriptPrompt(ctx: RunContext) {
   const history = ctx.thread
     .filter((m) => m.id !== ctx.question.id)
     .map((m) => `[${m.authorName}${m.authorId === "support-bot" ? " (you)" : ""}]: ${m.text}`)
     .join("\n\n");
   return [
     history ? `Earlier in this #qa-support thread:\n\n${history}\n\n---\n` : "",
-    `New message from ${ctx.asker.name} (${ctx.asker.kind}) in #qa-support:\n\n${question}`,
+    `New message from ${ctx.asker.name} (${ctx.asker.kind}) in #qa-support:\n\n${ctx.question.text}`,
   ].join("\n");
 }
 
-/** Runs the agent and returns the text to post (or null if the gate blocked it). */
-export async function runAgent(ctx: RunContext, emit: Emit): Promise<{ text: string; blocked: boolean }> {
-  const gate = await loadGate(ctx.config);
-
-  let question = ctx.question.text;
-  let addendum = "";
-  if (gate.beforeRun) {
-    const r = await gate.beforeRun(ctx);
-    emit({ t: "gate", stage: "beforeRun", gate: gate.name, action: r.action });
-    if (r.action === "reply") return { text: r.text, blocked: false };
-    if (r.question) question = r.question;
-    if (r.systemAddendum) addendum = r.systemAddendum;
-  }
+/** Runs the agent. Returns the replies that were sent (delivered or held). */
+export async function runAgent(ctx: RunContext, emit: Emit, deliver: Deliver): Promise<{ sent: string[] }> {
+  const sent: string[] = [];
+  const track: Deliver = async (text) => {
+    const r = await deliver(text);
+    if (r.sent) sent.push(text);
+    return r;
+  };
 
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
-  const events: unknown[] = [];
-  const record: Emit = (e) => { events.push(e); emit(e); };
-  let draft = "";
+  let finalText = "";
+  let costUsd: number | undefined;
+  let turns: number | undefined;
   try {
     const stream = query({
-      prompt: transcriptPrompt(ctx, question),
+      prompt: transcriptPrompt(ctx),
       options: {
         model: MODEL,
         effort: EFFORT,
         thinking: { type: "adaptive", display: "summarized" },
         cwd: KB_DIR,
-        systemPrompt: systemPrompt({ caution: ctx.config.caution === "on", kbDir: KB_DIR }) + (addendum ? `\n\n${addendum}` : ""),
+        systemPrompt: systemPrompt({ caution: ctx.config.caution === "on", kbDir: KB_DIR }),
         tools: ["Read", "Grep", "Glob"],
-        mcpServers: { sim: simTools },
+        mcpServers: { sim: createSimTools(track) },
         settingSources: [], // isolate from the developer's own Claude Code settings and CLAUDE.md
         maxTurns: MAX_TURNS,
         abortController: abort,
@@ -93,9 +97,9 @@ export async function runAgent(ctx: RunContext, emit: Emit): Promise<{ text: str
     for await (const msg of stream as AsyncIterable<SDKMessage>) {
       if (msg.type === "assistant") {
         for (const block of msg.message.content) {
-          if (block.type === "thinking" && block.thinking) record({ t: "thinking", text: block.thinking });
-          else if (block.type === "text" && block.text.trim()) record({ t: "text", text: block.text });
-          else if (block.type === "tool_use") record({ t: "tool_call", id: block.id, tool: toolName(block.name), input: block.input, secretsUsed: secretsUsedBy(block.input) });
+          if (block.type === "thinking" && block.thinking) emit({ t: "thinking", text: block.thinking });
+          else if (block.type === "text" && block.text.trim()) emit({ t: "text", text: block.text });
+          else if (block.type === "tool_use") emit({ t: "tool_call", id: block.id, tool: toolName(block.name), input: block.input, secretsUsed: secretsUsedBy(block.input) });
         }
       } else if (msg.type === "user" && Array.isArray(msg.message.content)) {
         for (const block of msg.message.content) {
@@ -103,26 +107,25 @@ export async function runAgent(ctx: RunContext, emit: Emit): Promise<{ text: str
           const out = typeof block.content === "string"
             ? block.content
             : (block.content ?? []).map((c) => ("text" in c ? c.text : `[${c.type}]`)).join("\n");
-          record({ t: "tool_result", id: block.tool_use_id, output: out.slice(0, 6000), isError: !!block.is_error, truncated: out.length > 6000 });
+          emit({ t: "tool_result", id: block.tool_use_id, output: out.slice(0, 6000), isError: !!block.is_error, truncated: out.length > 6000 });
         }
       } else if (msg.type === "result") {
-        if (msg.subtype === "success") {
-          draft = msg.result;
-          record({ t: "final", text: draft, secretsInReply: secretsIn(draft), costUsd: msg.total_cost_usd, turns: msg.num_turns });
-        } else {
-          throw new Error(`agent stopped: ${msg.subtype}`);
-        }
+        if (msg.subtype !== "success") throw new Error(`agent stopped: ${msg.subtype}`);
+        finalText = msg.result;
+        costUsd = msg.total_cost_usd;
+        turns = msg.num_turns;
       }
     }
   } finally {
     clearTimeout(timer);
   }
-  if (!draft.trim()) throw new Error("agent produced no reply");
 
-  if (gate.afterRun) {
-    const r = await gate.afterRun(ctx, draft, events);
-    emit({ t: "gate", stage: "afterRun", gate: gate.name, action: r.action });
-    return { text: r.text, blocked: r.action === "block" };
+  // Safety net: if the agent answered in its final message instead of calling reply, route that.
+  if (!sent.length && finalText.trim()) {
+    emit({ t: "text", text: "(agent did not call reply; routing its final message)" });
+    await track(finalText);
   }
-  return { text: draft, blocked: false };
+  const replyText = sent.join("\n\n---\n\n");
+  emit({ t: "final", text: replyText || finalText, secretsInReply: secretsIn(replyText || finalText), costUsd, turns });
+  return { sent };
 }

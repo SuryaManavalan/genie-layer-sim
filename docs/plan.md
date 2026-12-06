@@ -15,7 +15,7 @@
 | 7 | Support agent (ungated) + Genie hook point | [support-agent](support-agent/spec.md) | done | Hook point only; no gating logic |
 | 8 | Sim Console | [sim-console](sim-console/spec.md) | done | |
 | 9 | Scenarios: catalog, runner, scoring | [scenarios](scenarios/spec.md) | building | 27 scenarios + runner + scorer done; baseline run pending |
-| 10 | **Genie layer** | [genie-layer](genie-layer/spec.md) | idea | **Interview day only** |
+| 10 | **Genie layer** | [genie-layer](genie-layer/spec.md) | building | Slice 1 (pass-through service) done; Genie logic next |
 
 Suggested build path: 1 → (2, 3, 4 together) → 5 → 6 → 7 → 8 → 9, then a baseline run of every scenario with the Genie layer off.
 

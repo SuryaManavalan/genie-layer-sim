@@ -68,7 +68,7 @@ Testers (personas, driven by the scenario runner or by you in the console) make 
 
 Testers then ask questions in the **Messaging** service's `#qa-support` channel. The **Support agent** picks up each new thread and investigates. It greps the **Knowledge base**, reads secrets from the KB's `.env`, and uses those tokens to query logs, browse code, introspect tokens, probe the DB through a read-only role, and check `/health`. It then replies in the thread. Every step streams to the **Sim Console**.
 
-The **Genie layer** will sit between Messaging and the agent, gating both what goes in and what comes out.
+The **Genie layer** is a service on the output path: the agent's `reply` tool sends answers to it, and it decides what is forwarded to Messaging. Questions still go straight to the agent; gating the input side is deferred.
 
 ## Later (out of scope now)
 - **A running multi-agent simulation:** a dev-agent team that keeps adding features, fixing bugs, redesigning endpoints and redeploying, which creates new QA questions. QA-tester agents with different scoped tokens continuously exercise flows and ask the support agent questions.
