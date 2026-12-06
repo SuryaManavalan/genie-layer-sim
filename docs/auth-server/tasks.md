@@ -1,11 +1,9 @@
 # Auth Server — Tasks
 
 > Implementation plan for [spec.md](spec.md). Do these in order; check off as you go.
-> Each task should be small enough for one agent pass and end in a verifiable state.
 
-- [ ] 1.
-- [ ] 2.
-- [ ] 3. Verify: every acceptance criterion in spec.md passes (tests / manual check noted below)
+- [x] 1. `sim/services/auth`: registry from seed tokens (times relative to boot), `POST /introspect`, `GET /tokens`, `/health`
+- [x] 2. `POST /__chaos` (ok|down|slow) using shared chaos middleware
+- [x] 3. Verify: introspection result for every seed token; 401 without introspect token; chaos down → API 503
 
 ## Notes
-<!-- Decisions made while implementing, deviations from the spec (update the spec too), follow-ups. -->

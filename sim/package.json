@@ -1,0 +1,24 @@
+{
+  "name": "genie-sim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "secrets": "tsx scripts/secrets.ts",
+    "up": "tsx scripts/up.ts",
+    "down": "docker compose down",
+    "reset": "tsx scripts/reset.ts",
+    "seed": "tsx --env-file=.env db/seed.ts",
+    "test:intricacies": "tsx --env-file=.env services/api/test/intricacies.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

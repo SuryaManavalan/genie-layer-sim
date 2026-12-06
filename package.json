@@ -9,6 +9,11 @@
     "board:list": "node tools/whiteboard/cli.mjs list",
     "board:read": "node tools/whiteboard/cli.mjs read",
     "board:new": "node tools/whiteboard/cli.mjs new",
-    "feature:new": "node tools/whiteboard/cli.mjs feature"
+    "feature:new": "node tools/whiteboard/cli.mjs feature",
+    "postinstall": "npm --prefix sim install --no-audit --no-fund",
+    "sim:secrets": "npm --prefix sim run -s secrets --",
+    "sim:up": "npm --prefix sim run -s up",
+    "sim:down": "npm --prefix sim run -s down",
+    "sim:reset": "npm --prefix sim run -s reset"
   }
 }

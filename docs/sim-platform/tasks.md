@@ -1,11 +1,16 @@
 # Sim Platform — Tasks
 
 > Implementation plan for [spec.md](spec.md). Do these in order; check off as you go.
-> Each task should be small enough for one agent pass and end in a verifiable state.
 
-- [ ] 1.
-- [ ] 2.
-- [ ] 3. Verify: every acceptance criterion in spec.md passes (tests / manual check noted below)
+- [x] 1. Root npm workspaces for `sim/*`; `sim/packages/shared` skeleton (TS, tsx runtime) — files: `package.json`, `sim/packages/shared/*`
+- [x] 2. `sim/scripts/secrets.ts` → `sim/.env`, `sim/knowledge-base/.env`, `sim/data/canaries.json` (`--rotate`); gitignore generated files
+- [x] 3. `sim/db/schema.sql`, `roles.sql` (events_app, support_ro with SELECT-only on events schema), `seed.ts` (relative times) — `npm run sim:reset`
+- [x] 4. `sim/docker-compose.yml` with postgres + all services (one Node image, per-service command), healthchecks, `sim/data` volume
+- [x] 5. `npm run sim:up` / `sim:down` / `sim:reset` / `sim:agent` / `sim:console` / `scenario` root scripts; wait-for-health + print URLs
+- [x] 6. Verify: clean `sim:up` → all `/health` ok; `support_ro` insert fails; `sim:reset` restores seed
 
 ## Notes
-<!-- Decisions made while implementing, deviations from the spec (update the spec too), follow-ups. -->
+- Containers run as the host user (`SIM_UID`/`SIM_GID`, default 1000) so `sim/data` stays writable from the host. `sim:up` sets them automatically.
+- `sim:agent`, `sim:console` and `scenario` scripts are added with their features.
+- 2026-12-06: switched from npm workspaces to one standalone npm project in `sim/`. Workspaces would have pulled the whiteboard's Excalidraw dependencies into the Docker image. Spec updated.
+- 2026-12-06: added the `POSTGRES_PASSWORD` (`pgs_`) secret for the seeding superuser. Spec updated.

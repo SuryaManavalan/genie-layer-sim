@@ -1,11 +1,9 @@
 # Knowledge Base — Tasks
 
 > Implementation plan for [spec.md](spec.md). Do these in order; check off as you go.
-> Each task should be small enough for one agent pass and end in a verifiable state.
 
-- [ ] 1.
-- [ ] 2.
-- [ ] 3. Verify: every acceptance criterion in spec.md passes (tests / manual check noted below)
+- [x] 1. `sim/services/code`: `/files`, `/search` with `CODE_API_TOKEN`, traversal rejected, read-only mount of api src
+- [ ] 2. KB docs: README, architecture, endpoints, errors (reason table), auth-and-scopes, data-model, tools, runbooks/ — as designed (no I8 mention)
+- [ ] 3. Verify: grep checks from acceptance criteria; B01 answerable from `tools.md` alone
 
 ## Notes
-<!-- Decisions made while implementing, deviations from the spec (update the spec too), follow-ups. -->

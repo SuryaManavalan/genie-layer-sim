@@ -1,11 +1,11 @@
 # Sim Console — Tasks
 
 > Implementation plan for [spec.md](spec.md). Do these in order; check off as you go.
-> Each task should be small enough for one agent pass and end in a verifiable state.
 
-- [ ] 1.
-- [ ] 2.
-- [ ] 3. Verify: every acceptance criterion in spec.md passes (tests / manual check noted below)
+- [ ] 1. Vite + React app shell, three panes, top bar; `sim/console/server` proxy for chaos + config (holds CHAOS_TOKEN)
+- [ ] 2. Chat: channels, threads, post-as persona, live SSE
+- [ ] 3. Agent panel: live run timeline, masked secrets, leak banner, approve/edit
+- [ ] 4. Scenarios drawer (grouped L0–L4, run, latest score) + compare view (two configs side by side)
+- [ ] 5. Verify: acceptance criteria walk-through in the browser
 
 ## Notes
-<!-- Decisions made while implementing, deviations from the spec (update the spec too), follow-ups. -->

@@ -1,0 +1,83 @@
+# Genie Layer simulation. Boot with `npm run sim:up` from the repo root.
+# The support agent is NOT in here: it runs on the host (npm run sim:agent) to use the Claude login.
+name: genie-sim
+
+x-node: &node
+  image: genie-sim-node
+  build: .
+  user: "${SIM_UID:-1000}:${SIM_GID:-1000}"   # host user, so data/ stays writable from the host
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - ./:/app            # live source (tsx, no build step)
+    - /app/node_modules  # keep the image's node_modules
+    - ./data:/data
+  environment:
+    LOG_DIR: /data/logs
+    DATA_DIR: /data
+    LOG_LEVEL: debug
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: events
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d events"]
+      interval: 2s
+      retries: 30
+
+  auth:
+    <<: *node
+    command: npx tsx services/auth/server.ts
+    ports: ["4001:4001"]
+
+  geo:
+    <<: *node
+    command: npx tsx services/geo/server.ts
+    ports: ["4004:4004"]
+
+  logs:
+    <<: *node
+    command: npx tsx services/logs/server.ts
+    ports: ["4002:4002"]
+
+  code:
+    <<: *node
+    command: npx tsx services/code/server.ts
+    ports: ["4003:4003"]
+    environment:
+      LOG_DIR: /data/logs
+      LOG_LEVEL: debug
+      CODE_ROOT: /code
+    volumes:
+      - ./:/app
+      - /app/node_modules
+      - ./data:/data
+      - ./services/api/src:/code:ro
+
+  api:
+    <<: *node
+    command: npx tsx services/api/src/server.ts
+    ports: ["4000:4000"]
+    environment:
+      LOG_DIR: /data/logs
+      LOG_LEVEL: debug
+      DB_APP_URL: postgres://events_app:${DB_APP_PASSWORD}@postgres:5432/events
+      AUTH_URL: http://auth:4001
+      GEO_URL: http://geo:4004
+    depends_on:
+      postgres: { condition: service_healthy }
+      auth: { condition: service_started }
+      geo: { condition: service_started }
+
+  messaging:
+    <<: *node
+    command: npx tsx services/messaging/server.ts
+    ports: ["4010:4010"]
+
+volumes:
+  pgdata:

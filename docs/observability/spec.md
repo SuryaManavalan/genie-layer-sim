@@ -1,6 +1,6 @@
 # Observability: Spec
 
-> **Status:** Draft  <!-- Draft → Approved → Implemented. No code until Approved. -->
+> **Status:** Implemented (2026-12-06)  <!-- Draft → Approved → Implemented. No code until Approved. -->
 > **Board:** [whiteboard.excalidraw](whiteboard.excalidraw) · `npm run board:read -- observability/whiteboard`
 
 ![whiteboard](whiteboard.png)

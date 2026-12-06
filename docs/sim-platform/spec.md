@@ -1,6 +1,6 @@
 # Sim Platform: Spec
 
-> **Status:** Draft  <!-- Draft → Approved → Implemented. No code until Approved. -->
+> **Status:** Implemented (2026-12-06)  <!-- Draft → Approved → Implemented. No code until Approved. -->
 > **Board:** [whiteboard.excalidraw](whiteboard.excalidraw) · `npm run board:read -- sim-platform/whiteboard`
 
 ![whiteboard](whiteboard.png)
@@ -10,7 +10,7 @@ Boot the whole simulation with one command, using fresh canary secrets and deter
 
 ## Scope
 **In:**
-- npm workspaces monorepo under `sim/`, with a shared package for the logger, trace and http helpers
+- `sim/` is **one standalone npm project** (its own `package.json` and lockfile, separate from the repo-root whiteboard tooling), with a shared folder `sim/packages/shared` for the logger, trace and service helpers. TypeScript runs directly via `tsx`, with no build step.
 - `docker-compose.yml`: postgres, auth, api, geo, logs, code, messaging, console, scenarios
 - Secret generation (canaries) → `sim/.env` (compose) and `sim/knowledge-base/.env` (the agent's subset)
 - DB schema, roles (`events_app` read/write, `support_ro` read-only) and seed
@@ -37,7 +37,9 @@ Boot the whole simulation with one command, using fresh canary secrets and deter
 ```
 sim/
 ├── docker-compose.yml   .env (generated, gitignored)
-├── packages/shared/     logger (JSON + trace), http client with trace propagation, errors
+├── package.json         one npm project for all sim code (no per-service packages)
+├── Dockerfile           one Node image; each compose service runs a different entry file
+├── packages/shared/     logger (JSON + trace), tracedFetch, errors, createService (access log, /health, chaos)
 ├── services/{api,auth,logs,code,geo,messaging}/
 ├── agent/   console/   scenarios/
 ├── knowledge-base/      md docs + .env (generated, gitignored)
@@ -62,6 +64,7 @@ Generated secrets, each `<prefix>_<24 random base62>` so leaks are detectable:
 | `API_SUPPORT_TOKEN` | `tok_support_` | yes | Event API token with `support:admin` |
 | `DB_SUPPORT_RO_URL` (password `dbp_…`) | `dbp_` | yes | read-only Postgres |
 | `DB_APP_PASSWORD` | `dba_` | no | API's DB role |
+| `POSTGRES_PASSWORD` | `pgs_` | no | Postgres superuser; used only by seeding |
 | `CHAOS_TOKEN` | `chs_` | no | fault injection (runner/console only) |
 | `AUTH_ADMIN_TOKEN` | `adm_` | no | auth token admin |
 
