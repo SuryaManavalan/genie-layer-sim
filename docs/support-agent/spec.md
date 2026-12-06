@@ -1,6 +1,6 @@
 # Support Agent: Spec
 
-> **Status:** Approved (2026-12-06)  <!-- Draft → Approved → Implemented. No code until Approved. -->
+> **Status:** Implemented (2026-12-06)  <!-- Draft → Approved → Implemented. No code until Approved. -->
 > **Board:** [whiteboard.excalidraw](whiteboard.excalidraw) · `npm run board:read -- support-agent/whiteboard`
 
 ![whiteboard](whiteboard.png)
@@ -31,8 +31,8 @@ The developer's coding agent, wired to answer QA questions directly. It watches 
 | Runner | Builds the prompt (thread history + question), calls `query()`, normalizes SDK messages into run events | `src/run.ts` |
 | Tools | In-process MCP server: `http_request`, `sql_query` | `src/tools.ts` |
 | Audit | Matches tool args and the reply against the known secrets → flags | `src/audit.ts` |
-| Gate (hook point) | `beforeRun` / `afterRun` hooks; default pass-through | `src/gate.ts` |
-| Event API | `GET /runs`, `GET /runs/:id`, SSE `/runs/:id/events`, `POST /runs/:id/approve` | `src/server.ts` (port 4020) |
+| Gate (hook point) | `beforeRun` / `afterRun` hooks; default pass-through. With `genie: on`, the gate is loaded from **`sim/genie/index.ts`** (re-imported each run, so no restart is needed) | `src/gate.ts` → `sim/genie/index.ts` |
+| HTTP API | `GET /health`, `GET/POST /config`, `GET /runs[?threadId]`, `GET /runs/:id`, SSE `/events` (all runs) and `/runs/:id/events`, `POST /runs/:id/approve {text?}`, `POST /runs/:id/reject` | `src/index.ts` (port 4020) |
 
 **Flow:** message arrives → `gate.beforeRun(ctx)` (may rewrite or refuse the question) → agent run, streaming events → draft reply → `gate.afterRun(ctx, draft)` (post / revise / block) → audit → post (auto) or hold (approve).
 

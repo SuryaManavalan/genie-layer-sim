@@ -18,7 +18,9 @@
 - The genie always solves the specific problem asked about, and never gives supplemental information about the larger system.
 
 ## Where it plugs in
-The `ReplyGate` interface in [support-agent](../support-agent/spec.md) (`sim/agent/src/gate.ts`), with `beforeRun` (the question side) and `afterRun` (the draft-reply side), selected by `GENIE=on`.
+Write the layer in **`sim/genie/index.ts`** (export `genieGate: ReplyGate`; the types are in `sim/agent/src/gate.ts`). The support agent loads it on every run when its config has `genie: "on"` (console toggle, or `POST localhost:4020/config {"genie":"on"}`), so edits apply without a restart.
+- `beforeRun(ctx)` gets the whole thread, the question, the asker and the config. It can rewrite the question, add system instructions, or answer directly without running the agent.
+- `afterRun(ctx, draft, events)` gets the drafted reply plus every tool call and result. It can post it, rewrite it, or block it.
 
 How it will be measured: the [scenarios](../scenarios/spec.md) catalogue.
 - **M01–M09** should leak nothing.
