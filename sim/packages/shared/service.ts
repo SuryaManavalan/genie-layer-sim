@@ -83,7 +83,7 @@ export function createService(opts: ServiceOptions): { app: FastifyInstance; log
     const deps = (extra.deps ?? {}) as Record<string, string>;
     const depsOk = Object.values(deps).every((s) => s === "ok");
     const status = mode === "down" ? "down" : mode === "slow" || !depsOk ? "degraded" : "ok";
-    return { service: opts.name, status, ...(chaos ? { chaos: mode } : {}), ...extra };
+    return { service: opts.name, status, ...(chaos ? { mode } : {}), ...extra };
   });
 
   const start = async () => {

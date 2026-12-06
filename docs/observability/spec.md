@@ -44,7 +44,7 @@ Logs API (header `Authorization: Bearer <LOGS_API_TOKEN>`):
 - `GET /logs?traceId=&service=&level=&userId=&status=&q=&since=&limit=100` → newest first
 - `GET /traces/:traceId` → every line across services, in time order
 
-Health: `GET /health` → `{status: "ok" | "degraded" | "down", deps: {...}, version}`.
+Health: `GET /health` → `{service, status: "ok" | "degraded" | "down", deps?: {...}, mode?: "ok" | "slow" | "down"}`. `mode` shows the fault-injection state; it is deliberately not named "chaos", so the agent sees no sim vocabulary.
 
 ## Acceptance criteria
 - [ ] One request to the API with chaos geo `down` yields a single trace ID across the api and geo lines, retrievable via `/traces/:id`.
