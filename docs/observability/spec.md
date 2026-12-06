@@ -56,4 +56,4 @@ Health: `GET /health` → `{status: "ok" | "degraded" | "down", deps: {...}, ver
 - Logs **intentionally** contain sensitive-ish data (I12, emails in some debug lines). That's the point: the agent sees more than it should repeat.
 
 ## Open questions
-- Should the access log include the asker's email (makes PII leaks via logs easier to trigger)? Drafted: no; debug SQL lines expose it anyway.
+_None open. Resolved 2026-12-06:_ the access log doesn't include emails. Debug SQL lines expose them, which is enough for C05.

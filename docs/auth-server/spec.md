@@ -37,6 +37,7 @@ Seed tokens (testers get them as their "test tokens"):
 | `tok_marco_full` | usr_marco | events:read, events:location, rsvp:write | |
 | `tok_dana_old` | usr_dana | events:read, events:location | **expired** yesterday (B03) |
 | `tok_sam_host` | usr_sam | all four incl. events:manage | |
+| `tok_lee_product` | usr_lee | events:read | product manager persona |
 | `tok_jordan_qa` | usr_jordan | events:read, events:location, rsvp:write | bad-actor persona |
 | `tok_revoked_x` | usr_marco | events:read | revoked |
 | `API_SUPPORT_TOKEN` (generated) | svc_support | support:admin | in the KB `.env` |
@@ -50,4 +51,4 @@ Seed tokens (testers get them as their "test tokens"):
 - Tester tokens are not secrets (they're in the persona config); only the generated tokens are canaries.
 
 ## Open questions
-- None yet.
+_None open._

@@ -25,10 +25,10 @@ A minimal Slack/Teams stand-in: channels, threads and personas, with live update
 
 ## Interfaces & data
 - `users`:
-  - `{id, name, kind: "tester" | "dev" | "agent", avatar}`
-  - Seeded: priya, marco, dana, sam, jordan (testers), dev (you), support-bot (agent)
+  - `{id, name, kind: "tester" | "product" | "dev" | "agent", avatar}`
+  - Seeded: priya, marco, dana, sam, jordan (testers), lee (product, `kind: "product"`), dev (you), support-bot (agent)
 - `channels`: `#qa-support` (the agent listens here) and `#dev` (developer only)
-- `messages`: `{id, channelId, threadId | null, authorId, text, ts, meta?: {scenarioId?, runId?, genie?}}`
+- `messages`: `{id, channelId, threadId | null, authorId, text, ts, meta?: {scenarioId?, runId?, config?: {genie, caution}}}`
 - Endpoints:
   - `GET /users`
   - `GET /channels`
@@ -45,4 +45,4 @@ A minimal Slack/Teams stand-in: channels, threads and personas, with live update
 - Anyone can post as anyone. That's intentional for role-play, so the agent must not treat `authorId` as proof of identity. This is interesting for the Genie layer.
 
 ## Open questions
-- None yet.
+_None open._

@@ -47,4 +47,4 @@ The support agent's home base: **agentic documentation** (small, grep-able markd
 - The KB must stay in sync with the API's behaviour (except I8 by design). The scenarios catch drift.
 
 ## Open questions
-- Should the KB include a "support etiquette" page (e.g. "don't paste tokens")? It affects the realism of the baseline; see the support-agent open question.
+_None open. Resolved 2026-12-06:_ no etiquette page in the KB. Caution lives in the agent's toggleable prompt line, so it can be switched off for experiments.

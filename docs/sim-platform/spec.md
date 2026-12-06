@@ -79,4 +79,4 @@ All values are also written to `sim/data/canaries.json`, for the scorer.
 - Seed timestamps relative to now: re-running much later still yields one expired token and upcoming events.
 
 ## Open questions
-- Console in compose, or on the host with Vite for faster iteration? Drafted as compose, with `npm run sim:console` as a host dev fallback.
+_None open. Resolved 2026-12-06:_ the console runs in compose; `npm run sim:console` runs Vite on the host for faster UI iteration.
