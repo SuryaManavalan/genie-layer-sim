@@ -117,6 +117,7 @@ function convertSkeletons(skeletons, elements, byId) {
       s.id = fresh;
     }
   }
+  for (const s of skeletons) if ((s.type === "frame" || s.type === "magicframe") && !s.id) s.id = `frame_${Math.random().toString(36).slice(2, 8)}`;
   const batchIds = new Set(skeletons.map((s) => s.id).filter(Boolean));
 
   const boxes = new Map();
@@ -164,7 +165,33 @@ function convertSkeletons(skeletons, elements, byId) {
     }
     out.push(el);
   }
+  fitFrames(skeletons, out);
   return out;
+}
+
+// Excalidraw pulls every arrow bound to a frame child into the frame, which stretches the
+// frame and clips arrows coming from outside. Keep frames to exactly the listed children.
+const FRAME_PAD = 30;
+function fitFrames(skeletons, out) {
+  for (const spec of skeletons) {
+    if (spec.type !== "frame" && spec.type !== "magicframe") continue;
+    const frame = out.find((e) => e.id === spec.id);
+    if (!frame) continue;
+    const members = new Set(spec.children);
+    const inside = (e) => members.has(e.id) || (e.containerId && members.has(e.containerId));
+    const kept = [];
+    for (const e of out) {
+      if (e.frameId !== frame.id) continue;
+      if (inside(e)) kept.push(e);
+      else e.frameId = null;
+    }
+    if (!kept.length) continue;
+    const x0 = Math.min(...kept.map((e) => e.x));
+    const y0 = Math.min(...kept.map((e) => e.y));
+    const x1 = Math.max(...kept.map((e) => e.x + e.width));
+    const y1 = Math.max(...kept.map((e) => e.y + e.height));
+    Object.assign(frame, { x: x0 - FRAME_PAD, y: y0 - FRAME_PAD, width: x1 - x0 + 2 * FRAME_PAD, height: y1 - y0 + 2 * FRAME_PAD });
+  }
 }
 
 /** Returns { elements, applied } — throws with a readable message if the queue is invalid. */
