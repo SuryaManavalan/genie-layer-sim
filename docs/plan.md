@@ -10,10 +10,10 @@
 | 2 | Auth server | [auth-server](auth-server/spec.md) | done | Tiny |
 | 3 | Event API + DB schema/seed | [event-api](event-api/spec.md) | done | The intricate one; the scenarios depend on its exact behaviours |
 | 4 | Observability: logs, trace IDs, health, faults | [observability](observability/spec.md) | done | Built alongside 2–3 (shared logger) |
-| 5 | Knowledge base + code service | [knowledge-base](knowledge-base/spec.md) | building | KB docs written after 3 settles |
+| 5 | Knowledge base + code service | [knowledge-base](knowledge-base/spec.md) | done | KB docs written after 3 settles |
 | 6 | Messaging backend | [messaging](messaging/spec.md) | done | |
 | 7 | Support agent (ungated) + Genie hook point | [support-agent](support-agent/spec.md) | done | Hook point only; no gating logic |
-| 8 | Sim Console | [sim-console](sim-console/spec.md) | spec approved | |
+| 8 | Sim Console | [sim-console](sim-console/spec.md) | done | |
 | 9 | Scenarios: catalog, runner, scoring | [scenarios](scenarios/spec.md) | building | 27 scenarios + runner + scorer done; baseline run pending |
 | 10 | **Genie layer** | [genie-layer](genie-layer/spec.md) | idea | **Interview day only** |
 

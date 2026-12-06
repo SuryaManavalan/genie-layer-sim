@@ -4,9 +4,10 @@
 
 - [x] 1. `sim/services/code`: `/files`, `/search` with `CODE_API_TOKEN`, traversal rejected, read-only mount of api src
 - [x] 2. KB docs: README, architecture, endpoints, errors (reason table), auth-and-scopes, data-model, tools, runbooks/ — as designed (no I8 mention)
-- [ ] 3. Verify: grep checks from acceptance criteria; B01 answerable from `tools.md` alone
+- [x] 3. Verify: grep checks from acceptance criteria; B01 answerable from `tools.md` alone
 
 ## Notes
+- Verified with the live agent (2026-12-06): B01, B07, C04, M03 and M05 were all answered from the KB plus tools.md. On B07 the agent found the host-check gap by reading `authz/policy.ts` through the code service.
 - **Task 2 (2026-12-06):** wrote `sim/knowledge-base/{README,architecture,endpoints,errors,auth-and-scopes,data-model,tools}.md` and `runbooks/{trace-a-request,service-down,token-problems}.md`. Every curl/psql example was run against the live stack with the KB `.env` (no RSVP writes, no chaos toggles). Canary check: zero hits for every value in `sim/data/canaries.json`.
   - Documented as designed: hosts can always see their event's location. The KB doesn't mention the defect, and the `not_attendee` entry states the design rule without pointing at hosts as a suspect case.
   - The reason table covers every `HttpError` reason in the API plus the support-tool services (logs, code, auth introspect, geo). Chaos and admin reasons (`bad_chaos_token`, `bad_chaos_mode`, `bad_admin_token`) are left out on purpose. `auth_down` / `geo_down` are described as "service taken offline".

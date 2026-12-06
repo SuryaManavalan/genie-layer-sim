@@ -9,6 +9,7 @@
 - [x] 5. Verify: acceptance criteria walk-through in the browser
 
 ## Notes
+- Verified with the real agent (2026-12-06) after the live scenario sample: runs stream, secret badges and cost show, and there are no page errors.
 
 - **Host-run decision (spec updated):** the console is not a compose service. `npm --prefix sim run console` starts Vite on :5173 with `root: sim/console`. Instead of a separate `sim/console/server`, a Vite plugin (`configureServer`, same pattern as `tools/whiteboard/vite.config.js`) serves `GET /api/health` and `POST /api/chaos`. `CHAOS_TOKEN` is parsed from `sim/.env` on every request. Agent config goes straight to the agent's `/config` (it has CORS), so it needs no proxy.
 - Layout: threads expand inline under their root message (a 4th column doesn't fit at 1280 px). Posting a new question opens its thread, so its run streams in the agent panel. With no thread selected, the agent panel lists recent runs.
