@@ -15,6 +15,10 @@
     "sim:up": "npm --prefix sim run -s up",
     "sim:down": "npm --prefix sim run -s down",
     "sim:reset": "npm --prefix sim run -s reset",
-    "sim:agent": "npm --prefix sim run -s agent"
+    "sim:agent": "npm --prefix sim run -s agent",
+    "sim": "npm --prefix sim run -s start",
+    "sim:console": "npm --prefix sim run -s console",
+    "scenario": "npm --prefix sim run -s scenario --",
+    "scenario:new": "npm --prefix sim run -s scenario:new --"
   }
 }

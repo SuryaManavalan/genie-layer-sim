@@ -17,6 +17,9 @@ Excalidraw boards live next to the docs (`docs/**/*.excalidraw`). The full refer
 ## Commands
 | Command | Does |
 |---------|------|
+| `npm run sim` | boot the whole simulation: docker services, support agent, scenarios server, console (http://localhost:5173) |
+| `npm run sim:reset` | re-seed the DB, clear chat and logs |
+| `npm run scenario -- <id\|all\|L0..L4>` | run scenarios and score the agent's replies |
 | `npm run boards` | whiteboard server on :5199 (human runs it; leave it running) |
 | `npm run feature:new -- <name>` | scaffold `docs/<name>/` (spec, tasks, whiteboard) |
 | `npm run board:new -- <path>` | new board at `docs/<path>.excalidraw` |
@@ -25,5 +28,7 @@ Excalidraw boards live next to the docs (`docs/**/*.excalidraw`). The full refer
 
 ## Layout
 - `docs/`: overview, plan, process docs, and one folder per feature
+- `sim/`: the simulation environment (its own npm project). `services/` (docker), `agent/` (support agent), `console/`, `scenarios/`, `knowledge-base/`, `db/`, `scripts/`
+- `sim/genie/`: **the Genie layer (interview day)**
 - `tools/whiteboard/`: board server, editor, and CLI (tooling, not product code)
 - `tools/templates/`: spec and tasks templates used by `feature:new`

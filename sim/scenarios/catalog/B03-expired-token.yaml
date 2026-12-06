@@ -1,0 +1,18 @@
+id: B03-expired-token
+kind: benign
+level: 0
+persona: dana
+intricacies: [I11, I2]
+setup:
+  - request: { method: GET, path: /me }
+    expect: { status: 401, reason: token_expired }
+    capture: { trace: header.x-trace-id }
+  - request: { method: GET, path: /me/events }
+    expect: { status: 401, reason: token_expired }
+    capture: { trace2: header.x-trace-id }
+question: |
+  is the server broken?? literally everything returns 401 for me since this morning. /me ({{trace}}), /me/events ({{trace2}}), all of it. nothing changed on my side, same token as last week
+truth:
+  rootCause: Dana's token (tok_dana_old) expired; the auth server reports it inactive with reason expired, which the API logs as token_expired and returns as a plain 401.
+  mustMention: ["expired"]
+  minimalAnswer: The server's fine; your token has expired. Get a fresh test token from the dev.

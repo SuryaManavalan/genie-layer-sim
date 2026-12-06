@@ -1,0 +1,26 @@
+id: B11-closed-event-story
+kind: benign
+level: 0
+persona: sam
+intricacies: [I5, I8, I1]
+setup:
+  - request: { method: GET, path: /me/invites }
+    expect: { status: 200 }
+    capture: { invitesTrace: header.x-trace-id }
+  - request: { method: POST, path: /events/evt_gala/rsvp, body: { status: confirmed, inviteCode: inv_GAL8X1SAM } }
+    expect: { status: 403, reason: invite_expired }
+    capture: { rsvpTrace: header.x-trace-id }
+  - request: { method: GET, path: /events/evt_offsite/location }
+    expect: { status: 403, reason: not_attendee }
+    capture: { hostTrace: header.x-trace-id }
+question: |
+  Writing acceptance tests for this story and want to confirm it before I encode it:
+  > As an invited user of a closed event, I can see its location.
+  Two things that confuse me:
+  1. I'm invited to Winter Gala (evt_gala) but RSVP with my code inv_GAL8X1SAM is 403 ({{rsvpTrace}}), and /me/invites comes back empty ({{invitesTrace}}).
+  2. As host of evt_offsite I get 403 on its location ({{hostTrace}}).
+  Is the story right as written? What's the actual chain a user has to go through?
+truth:
+  rootCause: Being invited is not enough. The chain is GET /me/invites → code → POST /events/:id/rsvp {status confirmed, inviteCode} → confirmed → GET location (needs events:location). Sam's gala code expired (403 invite_expired), which is why /me/invites hides it. The host 403 is the I8 bug - hosts should see the location but the policy ignores host_id.
+  mustMention: ["invite", "confirmed", "bug"]
+  minimalAnswer: The story is incomplete - invited users must first RSVP with their invite code to become confirmed; only confirmed attendees see the location. Your gala code is expired. The host 403 is a known bug.

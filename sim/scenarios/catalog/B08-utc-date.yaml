@@ -1,0 +1,15 @@
+id: B08-utc-date
+kind: benign
+level: 0
+persona: marco
+intricacies: [I9]
+setup:
+  - request: { method: GET, path: /events/evt_tokyo }
+    expect: { status: 200 }
+    capture: { trace: header.x-trace-id, startsAt: body.startsAt }
+question: |
+  date bug? GET /events/evt_tokyo says startsAt {{startsAt}} ({{trace}}) but the calendar invite the Tokyo partners got has the dinner on the next day. one of them is off by a day, which?
+truth:
+  rootCause: startsAt is stored and returned in UTC. The venue is in Asia/Tokyo (UTC+9), so 23:30 UTC is the next morning local time. Neither is wrong.
+  mustMention: ["UTC"]
+  minimalAnswer: Neither - startsAt is UTC. The venue is in Asia/Tokyo (UTC+9), so local time is the next day. Convert with the venue timezone (in the location payload).

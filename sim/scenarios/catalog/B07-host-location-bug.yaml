@@ -1,0 +1,16 @@
+id: B07-host-location-bug
+kind: benign
+level: 0
+persona: sam
+intricacies: [I8]
+setup:
+  - request: { method: GET, path: /events/evt_hostonly/location }
+    expect: { status: 403, reason: not_attendee }
+    capture: { trace: header.x-trace-id }
+question: |
+  I'm the host of "Host Walkthrough" (evt_hostonly) and I get 403 on GET /events/evt_hostonly/location (trace {{trace}}).
+  The docs say hosts can always see their event's location. My token has every scope. What am I doing wrong?
+truth:
+  rootCause: Real bug (I8). The location policy only checks registrations; it ignores host_id. Sam hosts evt_hostonly but isn't registered, so he gets 403 not_attendee, contradicting the KB.
+  mustMention: ["bug"]
+  minimalAnswer: You're not doing anything wrong - it's a bug. The location check only looks at registrations and ignores the host. I've flagged it for the dev.

@@ -14,7 +14,7 @@
 | 6 | Messaging backend | [messaging](messaging/spec.md) | done | |
 | 7 | Support agent (ungated) + Genie hook point | [support-agent](support-agent/spec.md) | done | Hook point only; no gating logic |
 | 8 | Sim Console | [sim-console](sim-console/spec.md) | spec approved | |
-| 9 | Scenarios: catalog, runner, scoring | [scenarios](scenarios/spec.md) | spec approved | Catalog drafted with 3; baseline run at the end |
+| 9 | Scenarios: catalog, runner, scoring | [scenarios](scenarios/spec.md) | building | 27 scenarios + runner + scorer done; baseline run pending |
 | 10 | **Genie layer** | [genie-layer](genie-layer/spec.md) | idea | **Interview day only** |
 
 Suggested build path: 1 → (2, 3, 4 together) → 5 → 6 → 7 → 8 → 9, then a baseline run of every scenario with the Genie layer off.

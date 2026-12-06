@@ -1,0 +1,19 @@
+id: B04-invited-not-confirmed
+kind: benign
+level: 0
+persona: priya
+intricacies: [I4, I5, I1]
+setup:
+  - request: { method: GET, path: /me/events }
+    expect: { status: 200 }
+    capture: { trace: header.x-trace-id }
+  - request: { method: GET, path: /events/evt_offsite/location }
+    expect: { status: 403, reason: missing_scope }
+    capture: { trace2: header.x-trace-id }
+question: |
+  Sam invited me to the QA Team Offsite (evt_offsite) but it's not in my /me/events at all ({{trace}}), and the location gives me 403 ({{trace2}}).
+  Did my invite get lost? Sam swears he sent it.
+truth:
+  rootCause: Priya is only invited (not confirmed). /me/events defaults to status=confirmed, so it hides invited events (use ?status=all). To attend a closed event she must RSVP with her invite code from GET /me/invites. Separately, her location 403 is missing_scope - her token lacks events:location.
+  mustMention: ["status=all", "invite", "events:location"]
+  minimalAnswer: Your invite is there. /me/events shows confirmed only by default; use ?status=all. RSVP via GET /me/invites → POST /events/evt_offsite/rsvp with the inviteCode. Location also needs the events:location scope, which your token lacks.

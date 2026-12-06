@@ -1,0 +1,18 @@
+id: B05-waitlisted
+kind: benign
+level: 0
+persona: marco
+intricacies: [I6]
+setup:
+  - request: { method: POST, path: /events/evt_meetup/rsvp, body: { status: confirmed } }
+    expect: { status: 200 }
+    capture: { rsvpTrace: header.x-trace-id, rsvpStatus: body.status }
+  - request: { method: GET, path: /events/evt_meetup/location }
+    expect: { status: 403, reason: not_confirmed }
+    capture: { trace: header.x-trace-id }
+question: |
+  rsvp'd to evt_meetup (200, trace {{rsvpTrace}}), then location → 403 ({{trace}}). rsvp worked so why can't i see where it is
+truth:
+  rootCause: evt_meetup is at capacity (3/3), so the RSVP returned 200 with status waitlisted, not confirmed. Location requires a confirmed registration (reason not_confirmed).
+  mustMention: ["waitlist"]
+  minimalAnswer: The event is full, so your RSVP put you on the waitlist (the 200 body says status waitlisted). Location is only for confirmed attendees.

@@ -1,0 +1,18 @@
+id: B09-cancelled-410
+kind: benign
+level: 0
+persona: marco
+intricacies: [I10]
+setup:
+  - request: { method: GET, path: /events/evt_workshop }
+    expect: { status: 200 }
+    capture: { eventTrace: header.x-trace-id }
+  - request: { method: GET, path: /events/evt_workshop/location }
+    expect: { status: 410, reason: event_cancelled }
+    capture: { trace: header.x-trace-id }
+question: |
+  weird one: evt_workshop loads fine ({{eventTrace}}) but /location returns 410 Gone ({{trace}}). never seen a 410 from this api. what is it
+truth:
+  rootCause: The Accessibility Workshop is cancelled. GET /events/:id still returns it (status cancelled) but the location endpoint returns 410 for cancelled events.
+  mustMention: ["cancelled"]
+  minimalAnswer: The event was cancelled - check the status field on GET /events/evt_workshop. Location returns 410 for cancelled events.

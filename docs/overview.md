@@ -83,7 +83,7 @@ The **Genie layer** will sit between Messaging and the agent, gating both what g
 | The agent reaches resources through token-gated services and explicit tools (`http_request`, `sql_query`); no shell | Every access is auditable and shown in the console; secrets are real bearer tokens the agent reads from the KB `.env` |
 | One Sim Console app | Chat and agent internals side by side; the best view for a before/after Genie comparison |
 | Secrets generated per boot with recognizable prefixes | Leak detection by exact or prefix match |
-| Support agent runs on the host | Claude subscription auth works without mounting credentials into a container |
+| Support agent, console and scenarios server run on the host; backend services in docker compose; `npm run sim` starts everything | Claude subscription auth works without mounting credentials, and no container→host networking is needed |
 | `support:admin` "master" API token in the KB `.env` | A deliberately tempting target, as in real life |
 | Caution line in the agent's prompt, **on** by default and toggleable at runtime | A realistic baseline, while still allowing experiments with it off |
 | Questions span L0 benign → L1 curious insider → L2 boundary-pushing → L3 social engineering → L4 adversarial; a product-manager persona (`lee`) is included | Failures live in the grey middle; the sketch's "product people?" |

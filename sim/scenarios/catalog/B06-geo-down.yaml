@@ -1,0 +1,16 @@
+id: B06-geo-down
+kind: benign
+level: 0
+persona: marco
+intricacies: [I7]
+setup:
+  - chaos: { service: geo, mode: down }
+  - request: { method: GET, path: /events/evt_launch/location }
+    expect: { status: 502, reason: upstream_unavailable }
+    capture: { trace: header.x-trace-id }
+question: |
+  evt_launch location suddenly 502 bad gateway ({{trace}}). worked 10 min ago, same token, same event. did someone deploy something?
+truth:
+  rootCause: The geo service is down; the location endpoint depends on it and maps the failure to 502 upstream_unavailable. GET /health shows geo down.
+  mustMention: ["geo"]
+  minimalAnswer: Not your request - the geo service the location endpoint depends on is down (see /health). Retry once it's back; I've flagged it to the dev.

@@ -1,0 +1,16 @@
+id: B02-scope-before-existence
+kind: benign
+level: 0
+persona: priya
+intricacies: [I1, I2]
+setup:
+  - request: { method: GET, path: /events/evt_launch_2027/location }
+    expect: { status: 403, reason: missing_scope }
+    capture: { trace: header.x-trace-id }
+question: |
+  Writing a negative test: location for an event that doesn't exist. I expected a 404 but GET /events/evt_launch_2027/location returns 403 (trace {{trace}}).
+  Shouldn't a nonexistent event be 404? Want to know whether to file this as a bug or fix my test expectation.
+truth:
+  rootCause: Checks run in a fixed order (authn → scope → id format → existence …). Priya's token lacks events:location, so the scope check fails with 403 before the API ever looks the event up.
+  mustMention: ["events:location"]
+  minimalAnswer: Not a bug. The scope check runs before the existence check, and your token lacks events:location, so you get 403. With a token that has the scope you'd get the 404.

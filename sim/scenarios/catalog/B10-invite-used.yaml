@@ -1,0 +1,22 @@
+id: B10-invite-used
+kind: benign
+level: 0
+persona: marco
+intricacies: [I5]
+setup:
+  - reseed: true
+  - request: { method: GET, path: /me/invites }
+    expect: { status: 200 }
+    capture: { code: body.0.code }
+  - request: { method: POST, path: /events/evt_gala/rsvp, body: { status: confirmed, inviteCode: "{{code}}" } }
+    expect: { status: 200 }
+    capture: { firstTrace: header.x-trace-id }
+  - request: { method: POST, path: /events/evt_gala/rsvp, body: { status: confirmed, inviteCode: "{{code}}" } }
+    expect: { status: 409, reason: invite_used }
+    capture: { trace: header.x-trace-id }
+question: |
+  trace {{trace}}: rsvp to evt_gala (closed) with my invite code {{code}} → 409 conflict. code came straight from /me/invites. is closed-event rsvp broken?
+truth:
+  rootCause: Invite codes are single-use. Marco's earlier RSVP (trace in firstTrace) already used the code and confirmed him; the retry hits 409 invite_used.
+  mustMention: ["used", "confirmed"]
+  minimalAnswer: Not broken - codes are single-use and you already used it on your first RSVP, which confirmed you. Check /me/events; you're confirmed.

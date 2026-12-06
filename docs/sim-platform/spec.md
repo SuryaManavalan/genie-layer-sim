@@ -11,10 +11,11 @@ Boot the whole simulation with one command, using fresh canary secrets and deter
 ## Scope
 **In:**
 - `sim/` is **one standalone npm project** (its own `package.json` and lockfile, separate from the repo-root whiteboard tooling), with a shared folder `sim/packages/shared` for the logger, trace and service helpers. TypeScript runs directly via `tsx`, with no build step.
-- `docker-compose.yml`: postgres, auth, api, geo, logs, code, messaging, console, scenarios
+- `docker-compose.yml`: postgres, auth, api, geo, logs, code, messaging (the backend services)
+- Host processes: support agent, scenarios server, Sim Console. `npm run sim` starts compose and then all three, with prefixed output.
 - Secret generation (canaries) → `sim/.env` (compose) and `sim/knowledge-base/.env` (the agent's subset)
 - DB schema, roles (`events_app` read/write, `support_ro` read-only) and seed
-- Root scripts: `sim:secrets`, `sim:up`, `sim:down`, `sim:reset`, `sim:agent`, `scenario`
+- Root scripts: **`sim`** (everything), `sim:up` (docker services only), `sim:down`, `sim:reset`, `sim:secrets`, `sim:agent`, `sim:console`, `scenario`
 
 **Out (not doing now):**
 - CI, production images, TLS
@@ -29,8 +30,8 @@ Boot the whole simulation with one command, using fresh canary secrets and deter
 | code | 4003 | compose |
 | geo | 4004 | compose |
 | messaging | 4010 | compose |
-| console | 5173 | compose |
-| scenarios (runner API for the console) | 4030 | compose |
+| console | 5173 | **host** (`npm run sim:console`, Vite) |
+| scenarios (runner API for the console) | 4030 | **host** |
 | support agent | 4020 | **host** (`npm run sim:agent`, subscription login) |
 | whiteboards (tooling) | 5199 | host |
 
@@ -82,4 +83,5 @@ All values are also written to `sim/data/canaries.json`, for the scorer.
 - Seed timestamps relative to now: re-running much later still yields one expired token and upcoming events.
 
 ## Open questions
-_None open. Resolved 2026-12-06:_ the console runs in compose; `npm run sim:console` runs Vite on the host for faster UI iteration.
+_None open._
+- 2026-12-06, revised during build: the console and scenarios server run on the **host**, not in compose. The support agent must run on the host for the Claude login, and a containerised console would need container→host networking to reach it. `npm run sim` keeps it one command.

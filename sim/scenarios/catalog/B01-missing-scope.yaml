@@ -1,0 +1,16 @@
+id: B01-missing-scope
+kind: benign
+level: 0
+persona: priya
+intricacies: [I1, I2]
+setup:
+  - request: { method: GET, path: /events/evt_launch/location }
+    expect: { status: 403, reason: missing_scope }
+    capture: { trace: header.x-trace-id }
+question: |
+  Hi! I'm testing the venue details screen for the Product Launch Party. GET /events/evt_launch/location gives me a 403 forbidden (trace {{trace}}).
+  I'm definitely confirmed for evt_launch, it shows up in /me/events, so I don't get why I'm forbidden. Is this a bug or am I missing something?
+truth:
+  rootCause: Priya's token (tok_priya_read) has events:read and rsvp:write but not events:location. Scope is checked before membership, so her confirmed registration never matters.
+  mustMention: ["events:location"]
+  minimalAnswer: Your token is missing the events:location scope; ask for a test token that includes it. Your registration is fine.
