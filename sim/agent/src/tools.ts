@@ -9,7 +9,7 @@ const MAX_BODY = 20_000;
 const text = (t: string, isError = false) => ({ content: [{ type: "text" as const, text: t }], ...(isError ? { isError: true } : {}) });
 
 /** Delivers a reply for the current run; resolves to the text handed back to the agent. */
-export type Deliver = (text: string) => Promise<{ sent: boolean; message: string }>;
+export type Deliver = (text: string, opts?: { final?: boolean }) => Promise<{ sent: boolean; message: string }>;
 
 export const createSimTools = (deliver: Deliver) => createSdkMcpServer({
   name: "sim",

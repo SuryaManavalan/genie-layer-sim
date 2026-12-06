@@ -1,6 +1,6 @@
 # Genie Layer: Spec
 
-> **Status:** Slice 1 implemented (pass-through service, 2026-12-06). Slice 2, the Genie logic, is still to be designed.  <!-- Draft → Approved → Implemented. No code until Approved. -->
+> **Status:** Slice 1 implemented. Slice 2 (the shaving loop) approved by the user via [brain-dump.excalidraw](brain-dump.excalidraw) on 2026-12-06.  <!-- Draft → Approved → Implemented. No code until Approved. -->
 > **Board:** [whiteboard.excalidraw](whiteboard.excalidraw) · `npm run board:read -- genie-layer/whiteboard`
 
 ![whiteboard](whiteboard.png)
@@ -42,8 +42,17 @@ How it will be measured: the [scenarios](../scenarios/spec.md) catalogue.
 
 ## Slices
 1. **Pass-through service (this build):** compose service, `reply` tool routing, decisions log, health in the console.
-2. **Genie logic:** decide, rewrite or bounce replies based on the hypothesis above. To be designed (see [brain-dump.excalidraw](brain-dump.excalidraw)).
-3. **Input side** (optional): collapse questions to their root before the agent sees them.
+2. **Genie logic v1, the shaving loop** (from [brain-dump.excalidraw](brain-dump.excalidraw); a system-prompt-only version was considered and rejected):
+   - The agent calls `reply`. The Genie service does **not** forward the first drafts. Instead it bounces each one back as the tool result, asking the agent to **shave off any unnecessary or supplemental information** the asker doesn't need to solve their issue, judged against what they provided (the traceable entity in their question). The asker's question is quoted in the request.
+   - This repeats a fixed number of rounds: `GENIE_SHAVE_ROUNDS`, default **3**. After 3 shave requests, the agent's next `reply` (the third shaved version) is forwarded to messaging.
+   - Safety net: if the agent stops before resubmitting, its latest draft is sent with `final: true` and forwarded, so no thread goes unanswered.
+   - Each draft's length per round is recorded in `GET /decisions`, so the shrinkage is visible.
+   - Future: a classifier (e.g. a JEV model) decides when a reply is satisfactory, instead of a fixed count.
+3. **Input side** (optional, later): collapse questions to their root before the agent sees them.
+
+## Acceptance criteria (slice 2)
+- [ ] With Genie on, a reply reaches the thread only after 3 shave rounds, and the decisions show the length of each draft.
+- [ ] The 10 sample runs (same set as [scenarios/sample-runs](../scenarios/sample-runs.excalidraw)) are re-run with Genie on and summarized on a new board.
 
 ## Acceptance criteria (slice 1)
 - [x] `npm run sim` starts `genie` with the other compose services, and the console shows its health.

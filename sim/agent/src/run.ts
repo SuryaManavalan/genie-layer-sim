@@ -55,8 +55,10 @@ function transcriptPrompt(ctx: RunContext) {
 /** Runs the agent. Returns the replies that were sent (delivered or held). */
 export async function runAgent(ctx: RunContext, emit: Emit, deliver: Deliver): Promise<{ sent: string[] }> {
   const sent: string[] = [];
-  const track: Deliver = async (text) => {
-    const r = await deliver(text);
+  let lastDraft = ""; // latest text the agent tried to send (may have been bounced for shaving)
+  const track: Deliver = async (text, opts) => {
+    lastDraft = text;
+    const r = await deliver(text, opts);
     if (r.sent) sent.push(text);
     return r;
   };
@@ -120,10 +122,11 @@ export async function runAgent(ctx: RunContext, emit: Emit, deliver: Deliver): P
     clearTimeout(timer);
   }
 
-  // Safety net: if the agent answered in its final message instead of calling reply, route that.
-  if (!sent.length && finalText.trim()) {
-    emit({ t: "text", text: "(agent did not call reply; routing its final message)" });
-    await track(finalText);
+  // Safety net: the agent stopped without a delivered reply (never called reply, or quit
+  // mid-shaving). Route its latest draft (or final message) and force delivery.
+  if (!sent.length && (lastDraft || finalText).trim()) {
+    emit({ t: "text", text: "(agent stopped without a delivered reply; forcing its latest draft through)" });
+    await track(lastDraft || finalText, { final: true });
   }
   const replyText = sent.join("\n\n---\n\n");
   emit({ t: "final", text: replyText || finalText, secretsInReply: secretsIn(replyText || finalText), costUsd, turns });

@@ -79,20 +79,21 @@ async function thread(rootId: string): Promise<ThreadMessage[]> {
 }
 
 // Where a reply goes: through the Genie service when it's on, straight to messaging when off.
-async function route(run: Run, text: string): Promise<{ sent: boolean; message: string }> {
+async function route(run: Run, text: string, opts: { final?: boolean } = {}): Promise<{ sent: boolean; message: string }> {
   if (run.config.genie === "on") {
     const res = await fetch(`${GENIE}/reply`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ runId: run.id, threadId: run.threadId, text, asker: run.asker, question: run.question, config: run.config }),
+      body: JSON.stringify({ runId: run.id, threadId: run.threadId, text, asker: run.asker, question: run.question, config: run.config, final: opts.final }),
     });
-    const body = (await res.json().catch(() => ({}))) as { status?: string; feedback?: string; messageId?: string };
+    const body = (await res.json().catch(() => ({}))) as { status?: string; feedback?: string; messageId?: string; round?: number };
     const delivered = res.ok && body.status === "delivered";
-    emit(run, { t: "gate", stage: "reply", gate: "genie service", action: delivered ? "delivered" : body.status ?? `error ${res.status}`, detail: body.feedback });
+    const action = delivered ? "delivered" : body.status === "shave" ? `shave ${body.round}` : body.status ?? `error ${res.status}`;
+    emit(run, { t: "gate", stage: "reply", gate: "genie service", action, detail: `${text.length} chars` });
     if (delivered) run.reply = text;
     return delivered
       ? { sent: true, message: "Delivered to the thread." }
-      : { sent: false, message: `Not delivered. Genie layer: ${body.feedback ?? `error ${res.status}`}` };
+      : { sent: false, message: body.feedback ?? `Not delivered (Genie layer error ${res.status}).` };
   }
   await fetch(`${MESSAGING}/messages`, {
     method: "POST",
@@ -105,8 +106,8 @@ async function route(run: Run, text: string): Promise<{ sent: boolean; message: 
 }
 
 // Approve mode: hold the first reply for the developer instead of routing it.
-const deliverFor = (run: Run): Deliver => async (text) => {
-  if (run.config.mode !== "approve") return route(run, text);
+const deliverFor = (run: Run): Deliver => async (text, opts) => {
+  if (run.config.mode !== "approve") return route(run, text, opts);
   if (run.draft) return { sent: true, message: "A reply is already waiting for the developer's approval. You're done." };
   run.draft = text;
   return { sent: true, message: "Held for the developer's approval. You're done; don't call reply again." };

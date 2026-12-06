@@ -7,6 +7,11 @@
 - [x] 3. Logs service skips `genie.jsonl`.
 - [x] 4. Verify: a live question with Genie on and with Genie off; the scenario runner still scores.
 
+## Slice 2: shaving loop
+- [ ] 5. `review()`: per-run round counter. Rounds 1..N → `block` with shave feedback (quoting the asker's question); after that → `forward`. `final: true` forces a forward. Record draft lengths.
+- [ ] 6. Agent: the fallback routes the latest draft with `final: true`, not the SDK's final text.
+- [ ] 7. Re-run the 10 sample runs with Genie on (5 caution on, 5 caution off) and draw `sample-runs-shaving.excalidraw`, with before vs after.
+
 ## Notes
 - Slice 1 verified on 2026-12-06 with B01 live, Genie on and off: the agent called `reply` both times.
   - **On:** routed through the service, decision `forward`, message `meta.via = "genie"`.
