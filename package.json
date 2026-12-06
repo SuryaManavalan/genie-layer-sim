@@ -1,0 +1,14 @@
+{
+  "name": "genie-layer-sim",
+  "private": true,
+  "workspaces": [
+    "tools/whiteboard"
+  ],
+  "scripts": {
+    "boards": "npm run dev -w whiteboard",
+    "board:list": "node tools/whiteboard/cli.mjs list",
+    "board:read": "node tools/whiteboard/cli.mjs read",
+    "board:new": "node tools/whiteboard/cli.mjs new",
+    "feature:new": "node tools/whiteboard/cli.mjs feature"
+  }
+}
